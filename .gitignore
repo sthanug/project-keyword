@@ -1,0 +1,4 @@
+.venv/
+gcide/
+dictionary.json
+__pycache__/
