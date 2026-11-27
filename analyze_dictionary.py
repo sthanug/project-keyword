@@ -1,6 +1,5 @@
 import json
 from collections import Counter
-from math import sqrt
 
 with open("dictionary.json", "r", encoding="utf-8") as file:
     dictionary = json.load(file)
@@ -10,7 +9,6 @@ breadth = Counter()
 
 for entry in dictionary:
     words = entry["definition_words"]
-
     frequency.update(words)
     breadth.update(set(words))
 
@@ -32,21 +30,12 @@ def get_ranks(counter):
 frequency_ranks = get_ranks(frequency)
 breadth_ranks = get_ranks(breadth)
 
-# Compare the top 100 words
-top_frequency = set(frequency_ranks.keys())
 top_frequency = set(word for word, count in frequency.most_common(100))
-
 top_breadth = set(word for word, count in breadth.most_common(100))
 
 overlap = top_frequency & top_breadth
 
-# Calculate rank correlation
 words = list(frequency_ranks.keys())
-
-rank_differences = [
-    frequency_ranks[word] - breadth_ranks[word]
-    for word in words
-]
 
 mean_frequency_rank = sum(frequency_ranks.values()) / len(words)
 mean_breadth_rank = sum(breadth_ranks.values()) / len(words)
@@ -68,9 +57,8 @@ numerator = sum(
 frequency_squared = sum(a * a for a in frequency_deviations)
 breadth_squared = sum(b * b for b in breadth_deviations)
 
-correlation = numerator / sqrt(frequency_squared * breadth_squared)
+correlation = numerator / (frequency_squared * breadth_squared) ** 0.5
 
-# Find words that improve the most in breadth ranking
 rank_changes = []
 
 for word in words:
@@ -90,3 +78,51 @@ for word, change in rank_changes[:25]:
 print("\nWords losing the most positions in breadth ranking:")
 for word, change in rank_changes[-25:]:
     print(f"{word}: {change:,} positions")
+
+
+# Coverage experiment
+
+total_tokens = sum(frequency.values())
+total_entries = len(dictionary)
+
+entry_word_sets = [
+    set(entry["definition_words"])
+    for entry in dictionary
+]
+
+sizes = [10, 25, 50, 100, 250, 500, 1000]
+
+print("\n--- Keyword Coverage ---")
+print(f"Total definition word occurrences: {total_tokens:,}")
+print(f"Dictionary entries: {total_entries:,}")
+
+for ranking_name, ranking in [
+    ("Frequency", frequency),
+    ("Breadth", breadth)
+]:
+    print(f"\nRanking by {ranking_name}:")
+
+    ranked_words = [
+        word for word, count in ranking.most_common()
+    ]
+
+    for size in sizes:
+        keywords = set(ranked_words[:size])
+
+        covered_tokens = sum(
+            frequency[word] for word in keywords
+        )
+
+        covered_entries = sum(
+            1 for entry_words in entry_word_sets
+            if entry_words & keywords
+        )
+
+        token_percentage = covered_tokens / total_tokens * 100
+        entry_percentage = covered_entries / total_entries * 100
+
+        print(
+            f"Top {size:>4}: "
+            f"Token coverage {token_percentage:>6.2f}% | "
+            f"Entry coverage {entry_percentage:>6.2f}%"
+        )
