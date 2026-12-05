@@ -126,3 +126,74 @@ for ranking_name, ranking in [
             f"Token coverage {token_percentage:>6.2f}% | "
             f"Entry coverage {entry_percentage:>6.2f}%"
         )
+
+
+# Experiment 2: Remove dictionary-style words
+
+dictionary_filler_words = {
+    "having",
+    "used",
+    "pertaining",
+    "called",
+    "etc",
+    "especially",
+    "usually",
+    "hence",
+    "see"
+}
+
+filtered_frequency = Counter()
+filtered_breadth = Counter()
+filtered_entry_word_sets = []
+
+for entry in dictionary:
+    words = [
+        word for word in entry["definition_words"]
+        if word not in dictionary_filler_words
+    ]
+
+    filtered_frequency.update(words)
+    filtered_breadth.update(set(words))
+    filtered_entry_word_sets.append(set(words))
+
+filtered_total_tokens = sum(filtered_frequency.values())
+
+print("\n--- Filtered Keyword Coverage ---")
+print(f"Words excluded: {len(dictionary_filler_words)}")
+print(f"Remaining word occurrences: {filtered_total_tokens:,}")
+
+for ranking_name, ranking in [
+    ("Frequency", filtered_frequency),
+    ("Breadth", filtered_breadth)
+]:
+    print(f"\nFiltered ranking by {ranking_name}:")
+
+    ranked_words = [
+        word for word, count in ranking.most_common()
+    ]
+
+    for size in sizes:
+        keywords = set(ranked_words[:size])
+
+        covered_tokens = sum(
+            filtered_frequency[word] for word in keywords
+        )
+
+        covered_entries = sum(
+            1 for entry_words in filtered_entry_word_sets
+            if entry_words & keywords
+        )
+
+        token_percentage = (
+            covered_tokens / filtered_total_tokens * 100
+        )
+
+        entry_percentage = (
+            covered_entries / total_entries * 100
+        )
+
+        print(
+            f"Top {size:>4}: "
+            f"Token coverage {token_percentage:>6.2f}% | "
+            f"Entry coverage {entry_percentage:>6.2f}%"
+        )
