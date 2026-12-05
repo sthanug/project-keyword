@@ -197,3 +197,12 @@ for ranking_name, ranking in [
             f"Token coverage {token_percentage:>6.2f}% | "
             f"Entry coverage {entry_percentage:>6.2f}%"
         )
+print("\n--- Top 25 Filtered Keywords ---")
+
+print("\nFrequency:")
+for word, count in filtered_frequency.most_common(25):
+    print(f"{word}: {count}")
+
+print("\nBreadth:")
+for word, count in filtered_breadth.most_common(25):
+    print(f"{word}: {count}")
