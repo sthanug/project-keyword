@@ -205,4 +205,64 @@ for word, count in filtered_frequency.most_common(25):
 
 print("\nBreadth:")
 for word, count in filtered_breadth.most_common(25):
-    print(f"{word}: {count}")
+    print(f"{word}: {count}")   
+
+
+# Experiment 3: Sensitivity Analysis
+
+base_exclusions = dictionary_filler_words
+
+filter_scenarios = {
+    "Original": set(),
+    "Current filter": base_exclusions,
+    "Plus abbreviation": base_exclusions | {"esp"},
+    "Plus taxonomy": base_exclusions | {"genus", "species"},
+    "Combined": base_exclusions | {"esp", "genus", "species"}
+}
+
+print("\n--- Sensitivity Analysis ---")
+
+for scenario_name, excluded_words in filter_scenarios.items():
+    frequency = Counter()
+    breadth = Counter()
+    entry_word_sets = []
+
+    for entry in dictionary:
+        words = {
+            word for word in entry["definition_words"]
+            if word not in excluded_words
+        }
+
+        frequency.update(entry["definition_words"][i]
+                         for i, word in enumerate(entry["definition_words"])
+                         if word not in excluded_words)
+        breadth.update(words)
+        entry_word_sets.append(words)
+
+    total_tokens = sum(frequency.values())
+
+    print(f"\n{scenario_name}")
+    print(f"Excluded words: {len(excluded_words)}")
+
+    for ranking_name, ranking in [
+        ("Frequency", frequency),
+        ("Breadth", breadth)
+    ]:
+        top_words = [
+            word for word, count in ranking.most_common(1000)
+        ]
+        selected = set(top_words)
+
+        covered_tokens = sum(frequency[word] for word in selected)
+        covered_entries = sum(
+            1 for words in entry_word_sets if words & selected
+        )
+
+        token_percentage = covered_tokens / total_tokens * 100
+        entry_percentage = covered_entries / total_entries * 100
+
+        print(
+            f"{ranking_name}: "
+            f"Top 1,000 cover {token_percentage:.2f}% of tokens "
+            f"and {entry_percentage:.2f}% of entries"
+        )
