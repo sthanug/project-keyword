@@ -266,3 +266,67 @@ for scenario_name, excluded_words in filter_scenarios.items():
             f"Top 1,000 cover {token_percentage:.2f}% of tokens "
             f"and {entry_percentage:.2f}% of entries"
         )
+
+# Experiment 4: Compare Against Random Word Selection
+
+import random
+
+random.seed(42)
+
+sizes = [10, 25, 50, 100, 250, 500, 1000]
+trials = 1000
+
+all_words = list(filtered_frequency.keys())
+
+print("\n--- Random Baseline Comparison ---")
+
+for size in sizes:
+    random_token_results = []
+    random_entry_results = []
+
+    for _ in range(trials):
+        selected_words = set(random.sample(all_words, size))
+
+        covered_tokens = sum(
+            filtered_frequency[word]
+            for word in selected_words
+        )
+
+        covered_entries = sum(
+            1 for words in filtered_entry_word_sets
+            if words & selected_words
+        )
+
+        random_token_results.append(
+            covered_tokens / filtered_total_tokens * 100
+        )
+
+        random_entry_results.append(
+            covered_entries / total_entries * 100
+        )
+
+    average_tokens = sum(random_token_results) / trials
+    average_entries = sum(random_entry_results) / trials
+
+    top_frequency_words = {
+        word for word, count in filtered_frequency.most_common(size)
+    }
+
+    top_breadth_words = {
+        word for word, count in filtered_breadth.most_common(size)
+    }
+
+    frequency_entries = sum(
+        1 for words in filtered_entry_word_sets
+        if words & top_frequency_words
+    ) / total_entries * 100
+
+    breadth_entries = sum(
+        1 for words in filtered_entry_word_sets
+        if words & top_breadth_words
+    ) / total_entries * 100
+
+    print(f"\nTop {size} words:")
+    print(f"Random average entry coverage: {average_entries:.2f}%")
+    print(f"Frequency entry coverage:      {frequency_entries:.2f}%")
+    print(f"Breadth entry coverage:        {breadth_entries:.2f}%")
